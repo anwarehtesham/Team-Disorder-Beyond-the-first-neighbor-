@@ -88,7 +88,7 @@ def self_test(rng):
     print("self-test passed: fast energy change == brute-force total energy change")
 
 
-# ---- images (from Soham's pilot): STM-like picture -> one number per atom ------------------------
+# ----  STM-like picture -> one number per atom ------------------------
 def render(s, rng, noise):
     p = PITCH
     amp = np.where(s > 0, 1.25, .70) * rng.normal(1., .04, s.shape)
