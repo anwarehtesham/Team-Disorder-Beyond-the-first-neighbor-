@@ -15,7 +15,7 @@
 ## Notes
 - Everything is **simulated inside the code**. There is no external dataset to download.
 - `notebooks/Which_Neighbours_Matter_Colab.ipynb` is the **main deliverable**: a self-contained Colab notebook with all eight experiments and their plots, developed by Ehtesham Anwar. `src/colab_all_in_one.py` is the same code as one script.
-- `src/pilot.py` is the feasibility pilot by Ehtesham Anwar, included **unchanged**. Its STM-like renderer, projection to one value per atom, 12-bin physics codebook, conditional-weight regression and shuffle-noise selection of learned directions are the foundation of the descriptors used here (copied into the notebook so it is self-contained).
+- `src/pilot.py` is the feasibility pilot, included **unchanged**. Its STM-like renderer, projection to one value per atom, 12-bin physics codebook, conditional-weight regression and shuffle-noise selection of learned directions are the foundation of the descriptors used here (copied into the notebook so it is self-contained).
 - `src/beyond_first_shell.py` is a supplementary validation that runs directly on `pilot.py` (3 seeds); its outputs are in `results/supplementary/` and `figures/supplementary_*.png`. All numbers in the summary and in this README come from the notebook.
 - `results/` holds the saved outputs of our run (two seeds). The notebook skips finished seeds, so with these files in place it redraws every figure in a few seconds without re-simulating (figures are written to `results/`).
 - Parts of the code and of the write-up were developed with the help of an AI assistant (Claude, Anthropic); the experiments were run and checked by the authors.
@@ -117,4 +117,4 @@ results/                              saved outputs of our run (JSON per seed, s
 [3] Nguyen, H. C., Zecchina, R. and Berg, J. "Inverse statistical problems: from the inverse Ising problem to data science." *Adv. Phys.* 66, 197-261 (2017).
 
 ## Credits
-Challenge and FeSeTe notebook: Rama K. Vasudevan (ORNL). Pilot pipeline (`src/pilot.py`): Ehtesham Anwar. Experiments, notebook and write-up: Ehtesham Anwar. Statistical-distance framework: Valleti et al. [1].
+Challenge and FeSeTe notebook: Rama K. Vasudevan (ORNL). Pilot pipeline (`src/pilot.py`): Ehtesham Anwar. Experiments, notebook and write-up: Ehtesham Anwar. Statistical-distance framework: Valleti et al. [1]: Soham Pal. Read the outcomes and discussion.
