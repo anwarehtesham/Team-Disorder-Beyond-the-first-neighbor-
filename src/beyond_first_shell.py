@@ -1,5 +1,5 @@
 """Beyond the first shell: does a 12-bin first-neighbour codebook still work when the physics
-lives OUTSIDE it?    (final hackathon code; builds on Soham's pilot.py)
+lives OUTSIDE it?    
 
 BACKGROUND IN ONE PARAGRAPH
 Two kinds of atoms sit on a grid.  Unlike neighbours cost energy, so the surface forms patterns.
@@ -12,7 +12,7 @@ that differ only in WHERE a hidden extra interaction lives:
     OUTSIDE : touching + knight's move    (offset (2,1), outside the 12-bin cross)
 and compare descriptors that are NOT told the geometry.
 
-WHAT IS REUSED FROM SOHAM (pilot.py, unchanged, must sit in the same folder)
+
 STM-like renderer, tile projection to one number per atom, the 12-bin codebook + its bond-count
 identity check, the 12 displacement correlations, the conditional (predict-the-hidden-atom) weights
 and the shuffle-null selection of learned directions.
@@ -37,7 +37,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-import pilot as P                                   # Soham's pilot, unchanged
+import pilot as P                                   
 
 N, FRACTION = P.N, .45
 OFFSETS = P.OFFSETS                                 # the 12 'half-plane' offsets of the 5x5 window
@@ -167,7 +167,7 @@ def run_family(name, seed, n_fit, n_ref, n_test, sweeps, rows, maps):
                    "window correlations (12 offsets)": (corr, False),
                    "conditional weights (12 offsets)": (weights, False)}
         if learned.shape[1]:
-            methods["learned directions (Soham)"] = (corr @ learned, False)
+            methods["learned directions"] = (corr @ learned, False)
         for method, (feat, is_hist) in methods.items():
             res = score(feat, grid, n_ref, n_test, is_hist)
             rows.append({"family": name, "seed": seed, "noise": noise, "method": method, **res})
@@ -207,7 +207,7 @@ def summarise(rows, maps):
 
 
 def make_figures(rows, maps, outdir):
-    methods = ["12 bins, image (baseline)", "window correlations (12 offsets)", "learned directions (Soham)"]
+    methods = ["12 bins, image (baseline)", "window correlations (12 offsets)", "learned directions "]
     colours = ["#999999", "#4C72B0", "#C44E52"]
     fig, axes = plt.subplots(1, len(NOISES), figsize=(9, 3.6), sharey=True)
     for ax, noise in zip(axes, NOISES):
