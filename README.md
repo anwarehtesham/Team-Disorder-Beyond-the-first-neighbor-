@@ -1,6 +1,6 @@
 # Microscopy Hackathon 2026
 ## Beyond the First Neighbour: How Far Must a Learned Descriptor Look?
-**Ehtesham Anwar, Soham Pal, Rama K. Vasudevan**
+**Ehtesham Anwar and Soham Pal**
 
 *Challenge 2.6: Automated learning of atomic or mesoscale descriptors*
 
