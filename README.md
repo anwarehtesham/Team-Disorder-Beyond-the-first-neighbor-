@@ -7,7 +7,7 @@
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anwarehtesham/Team-Disorder-Beyond-the-first-neighbor-/blob/main/notebooks/Which_Neighbours_Matter_Colab.ipynb)
 
 - **2-page summary:** [Beyond_the_First_Neighbour.pdf](Beyond_the_First_Neighbour.pdf)
-- **~2-minute video:** *[add your video link here]*
+- **~2-minute video:** *(https://youtu.be/YmsvbZj-s9Y)*
 - **Run it yourself:** click the Colab badge above (no downloads or uploads needed)
 
 > **In one sentence.** A first-neighbour descriptor loses sensitivity once an interaction reaches beyond its cross, and the challenge-style k-means window codebook does worse; a descriptor whose reach matches the interaction finds it with no symmetry or geometry told to it, estimates couplings it never saw, and costs the same as the 12 bins, needing only a refit on unlabeled images in a new situation.
