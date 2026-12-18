@@ -10,93 +10,174 @@
 - **~2-minute video:** *(https://youtu.be/YmsvbZj-s9Y)*
 - **Run it yourself:** click the Colab badge above (no downloads or uploads needed)
 
-> **In one sentence.** A first-neighbour descriptor loses sensitivity once an interaction reaches beyond its cross, and the challenge-style k-means window codebook does worse; a descriptor whose reach matches the interaction finds it with no symmetry or geometry told to it, estimates couplings it never saw, and costs the same as the 12 bins, needing only a refit on unlabeled images in a new situation.
+**How far from an atom should we look to measure an interaction?** We tested this on simulated scanning tunnelling microscopy (STM) images. When atoms a knight’s move apart interacted, extending the descriptor from one lattice step to two raised accuracy from **52% to 86%** for identifying the sign of that interaction. A third step brought accuracy to 87%.
 
-## Notes
-- Everything is **simulated inside the code**. There is no external dataset to download.
-- `notebooks/Which_Neighbours_Matter_Colab.ipynb` is the **main deliverable**: a self-contained Colab notebook with the eight original experiments and their plots, developed by Ehtesham Anwar. `src/colab_all_in_one.py` is the same code as one script.
-- `src/pilot.py` is the feasibility pilot, included **unchanged**. Its STM-like renderer, projection to one value per atom, 12-bin physics codebook, conditional-weight regression and shuffle-noise selection of learned directions are the foundation of the descriptors used here (copied into the notebook so it is self-contained).
-- `src/beyond_first_shell.py` is a supplementary validation that runs directly on `pilot.py` (3 seeds); its outputs are in `results/supplementary/` and `figures/supplementary_*.png`. The eight original experiments come from the notebook. The [noise validation](#noise-validation) uses a separate set of 24 seeds per family.
-- `results/` holds the saved outputs of our run (two seeds). The notebook skips finished seeds, so with these files in place it redraws every figure in a few seconds without re-simulating (figures are written to `results/`).
-- Parts of the code and of the write-up were developed with the help of an AI assistant (Claude, Anthropic); the experiments were run and checked by the authors.
+We then asked when a descriptor learned on one set of images can be reused.
 
-## Introduction
-Atomically resolved microscopy turns a surface into a map of individual atoms, and the way those atoms arrange themselves encodes the interactions between them. Recovering interaction strengths from such images is the inverse Ising problem [3]. A powerful approach compares histograms of small local motifs, such as an atom and its four touching neighbours, between experiment and simulation using a statistical distance [1]. It works well when the relevant physics lives inside the chosen motif, but the motif must be known in advance: the physics is imposed rather than learned.
+- **Different interacting neighbours.** Switching between diagonal and knight’s-move interactions reduced accuracy to 53–58%. Refitting the descriptor on unlabelled images of the new system restored it to 91–95%.
+- **Same neighbours, noisier images.** In the [noise validation](#noise-validation), replacing a hard cutoff with soft weights raised knight’s-move accuracy from **73.3% to 84.1%** at σ = 0.30. When we knew the noise level, updating only the reference simulations performed about as well as refitting the descriptor.
 
-Challenge 2.6 asks for the opposite: descriptors that are learned automatically, respect symmetry, compete with physics-based ones, and still work in new situations such as an added longer-range interaction [2]. We chose this problem because it exposes a simple but untested weak point. The 12-bin first-neighbour codebook (an atom plus its four arms) contains only three kinds of atom pair, at offsets (1,0), (1,1) and (2,0); the first pair it cannot see directly is the **knight's move (2,1)**. A first-neighbour descriptor should therefore lose sensitivity as soon as an interaction reaches beyond it, and many real systems, such as the challenge's FeSeTe surface, relaxors and glasses [1], have interactions whose range is not known beforehand.
+## What can a first-neighbour cross see?
 
-We turned this expectation into controlled tests: one hidden interaction is placed **inside** or **outside** the cross, and we ask how far a descriptor must reach to detect it, whether it survives a new situation without labels, how it compares with the challenge's own baselines, whether it estimates couplings it has never seen, and whether it finds symmetry instead of having it imposed.
+Inferring interactions from arrangements of atoms is an inverse Ising problem [1, 3]. The physics-based descriptor in Challenge 2.6 [2] counts patterns formed by a central atom and its four nearest neighbours. Grouping rotations and reflections gives 12 bins.
 
-## Method
-We simulate 30x30 periodic lattices of two atom types (45% bright) with swap dynamics (fixed composition). The energy is H/kT = sum of (strength x unlike pairs) over touching bonds plus one hidden bond class: diagonal pairs (range 1, inside the cross), the knight's move (range 2) or the jump (3,1) (range 3). The simulator works for any interaction range and passes a brute-force energy self-test (run automatically in the notebook). Each lattice is rendered as an STM-like image (noise 0.12 or 0.30) and reduced to one amplitude per atom.
+Two adjacent arms of that cross form a diagonal pair (1, 1). Opposite arms are two steps apart (2, 0). **No two sites in the cross form a knight’s move (2, 1).** Such an interaction can still change the pattern counts indirectly, through the atoms in between. We tested how much sensitivity we gain by measuring the pair directly.
 
-Descriptors compared: the **12-bin physics codebook**; a **k-means codebook of 3x3-atom windows** in the style of the challenge notebook (codewords learned once from unlabeled images, then frozen; 12 or 100 codewords); **pair correlations with reach 1, 2 or 3** steps; and **learned directions** (hide-one-atom regression, then an SVD keeping only directions above a shuffled-image noise floor; no labels). An unknown image is assigned to the nearest reference simulation (chance 33% for three strengths, 50% for presence versus absence); unseen couplings are estimated by ridge regression. All results are mean ± standard deviation over two seeds.
+## How we tested reach
 
-## Results
-**1. Reach must match range.** When a hidden pair lies outside the cross, the 12-bin codebook stays below 80% correct up to a total hidden strength T = 1.0, whereas pair correlations reach 80% at T of about 0.58 and learned directions at about 0.45; inside the cross all three succeed at T of about 0.3-0.4.
+We simulated two atom types on periodic 30 × 30 lattices. Swapping atoms kept the fraction of bright sites at 45%. The energy counted unlike pairs, weighted by a nearest-neighbour coupling and one hidden coupling. We varied which pairs the hidden coupling connected, rendered noisy STM images and reduced each registered atomic site to one amplitude using a mean spot profile learned from unlabelled images.
 
-![Experiment 1](figures/fig_1_sensitivity.png)
+**Reach** is the largest displacement we allow along either lattice axis. At reach 2, the 5 × 5 window around each atom contains 24 neighbours. Counting opposite displacements together gives 12 distinct pair correlations. We choose the reach and include every offset within it, without specifying which ones interact.
 
-**2. A staircase in reach.** Placing the interaction at range 1, 2 and 3 and limiting a descriptor's reach to 1, 2 or 3 steps: range 2 rises from 52% (reach 1) to 86% (reach 2), while range 3 stays near 49% at reach 2 and jumps to 83% at reach 3. The 12 bins are fine for range 1 (94%) but weak for range 2 (67%) and range 3 (44%).
+For each coupling setting, we averaged the descriptors of labelled reference simulations. The nearest reference mean predicted whether the hidden coupling was negative, zero or positive. Chance accuracy was 33%.
 
-![Experiment 2](figures/fig_2_window_reach.png)
+| Hidden pair (row, column) | 12-bin cross | Reach 1 | Reach 2 | Reach 3 |
+|---|---:|---:|---:|---:|
+| Diagonal (1, 1) | 94% | **96%** | 94% | 92% |
+| Knight’s move (2, 1) | 67% | 52% | **86%** | 87% |
+| Long jump (3, 1) | 44% | 41% | 49% | **83%** |
 
-**3. A new situation needs refitting, not relabelling.** Directions frozen from the other world score only 53-58%, but refitting them on the new world's own unlabeled images restores 91-95%. At noise 0.30 the refit is unstable in the outside world (61 ± 16%), where plain pair correlations (79%) are the robust choice.
+These are mean accuracies over two seeds at Gaussian noise σ = 0.12 (experiment 2). Bold marks the first reach that includes each pair. For the long jump, accuracy stayed below 50% until reach 3.
 
-![Experiment 3](figures/fig_3_frozen_vs_refit.png)
+## Which neighbours matter?
 
-**4. Against the challenge's own baselines.** In the knight's-move world our reach-2 descriptor identifies the hidden strength 86% of the time, against 67% for the 12-bin physics codebook and 42% (50% with 100 codewords) for the k-means window codebook. Inside the cross it ties the 12 bins (94%) and beats k-means (66-72%).
+Pair correlations tell us how similar two sites look. A second question is how much one neighbour helps predict the centre **given all the others**. For each unlabelled image, we used ridge regression to predict each site from its 24 neighbours. When we switched on the knight’s-move interaction, the four distinct knight offsets accounted for **72% of the absolute change in regression weights**, compared with **52% of the change in pair correlations** (experiment 8).
 
-![Experiment 4](figures/fig_4_baselines.png)
+To use that information for classification, we centred the regression weights across fitting images and applied singular value decomposition (SVD). Each resulting direction describes a combination of offsets whose weights vary together. We projected the pair correlations onto these directions. The original filter kept only directions that cleared a threshold estimated by shuffling sites within each image.
 
-**5. Couplings never seen in training.** A ridge model trained on one grid of couplings and tested on strengths never used in training explains 72% of the variance of the hidden strength with reach-2 correlations, against 35% for the 12 bins (59% versus 18% at noise 0.30).
+### Do learned directions transfer to a different interaction?
 
-![Experiment 5](figures/fig_5_unseen_couplings.png)
+At σ = 0.12, directions learned on diagonal interactions scored 53% on knight’s moves (experiment 3). Refitting on unlabelled images with knight’s-move interactions raised that to 91%. In the reverse direction, accuracy rose from 58% to 95%.
 
-**6. Symmetry discovered, not imposed.** The 12 bins, symmetric by construction, cannot tell a horizontal-strong world from its 90-degree-rotated twin (54%, chance), whereas our descriptor can (100%). The learned weights of offsets (0,1) and (1,0) are nearly equal in a symmetric world (0.115 and 0.104; the renderer's background is not perfectly symmetric) and split in a lopsided one (0.176 and 0.038).
-
-![Experiment 6](figures/fig_6_symmetry.png)
-
-**7. Efficiency.** From raw image to descriptor: 0.52 ms for ours and 0.58 ms for the 12 bins, against 6.3-7.3 ms for the k-means windows, about 12-14 times slower (timings are machine-dependent).
-
-![Experiment 7](figures/fig_7_efficiency.png)
-
-**8. Which neighbours matter.** Switching on the hidden knight's-move interaction changes the pair correlations at almost every offset, because the effect spreads through intermediate atoms, whereas the learned conditional weights change mostly at the four knight offsets themselves: 72% of the total change lands on them, against 52% for plain correlations (even spread: 33%; 66% versus 51% at noise 0.30).
-
-![Experiment 8](figures/fig_8_which_neighbours.png)
-
-### Summary table (image noise 0.12; hidden strength identified; chance 33%)
-| Descriptor | Pair inside cross (%) | Pair outside cross (%) | Unseen couplings R² | ms per image |
-|---|---|---|---|---|
-| 12-bin physics codebook | 94 ± 4 | 67 ± 4 | 0.35 | 0.58 |
-| k-means windows, 12 codewords | 66 ± 1 | 42 ± 1 | - | 6.3 |
-| k-means windows, 100 codewords | 72 ± 1 | 50 ± 2 | - | 7.3 |
-| **Ours: pair correlations, reach 2** | **94 ± 3** | **86 ± 1** | **0.72** | **0.52** |
+At σ = 0.30, the same refit for knight’s moves scored **61 ± 16%** across the two original seeds, while the full set of pair correlations scored 79%. We repeated the experiment with more seeds to find out when the cutoff discarded useful information.
 
 ## Noise validation
 
-Page 2 of the [report](Beyond_the_First_Neighbour.pdf) tests soft weighting over 31 Gaussian noise levels from 0.00 to 0.60. We used 24 new seeds per family (22–45), with 54 fitting images, 54 references and 90 held-out tests per seed. The original hard cutoff falls back to all correlations when no directions survive. The soft filter uses the same shuffle scale and weights each coordinate continuously.
+Page 2 of the [report](Beyond_the_First_Neighbour.pdf) follows the diagonal and knight’s-move interactions separately across **31 Gaussian noise levels** from σ = 0 to 0.60 in steps of 0.02. We used 24 new seeds per family (22–45). Each seed supplied 54 unlabelled fitting images, 54 labelled references and 90 independent test images. We reused each lattice and scaled the same noise draw across levels.
 
-- At noise 0.30, knight-move accuracy increased from **73.3% to 84.1%**, and the standard deviation across seeds fell from 15.9 to 3.8 points.
-- With the interaction family fixed, a soft filter trained at 0.12 transferred well when we updated only the reference simulations to match the known test noise. Across 0.30–0.50 this gave 79.0% for knight moves and 83.6% for diagonals, compared with 78.3% and 83.0% after full refitting.
+### What went wrong with the cutoff?
 
-[Per-seed counts](results/noise_sweep.csv) record correct predictions out of 90. `matched` refits at each noise, `frozen` retains the 0.12 model and reference library, and `recalibrated` updates just the references. `rank` counts directions retained by the hard filter. The summary resamples whole seed trajectories to preserve pairing across methods and noise levels.
+At σ = 0.30, the hard filter kept just one direction in 17 of 24 knight fits. All 24 retained at least one direction, so a fallback for empty fits could not help at this noise level. At σ = 0.40, 13 fits retained no directions and the sweep used all pair correlations for those fits.
 
-```bash
-python3 src/noise_sweep.py  # summarize saved counts and paired intervals
-python3 src/noise_sweep.py --simulate rerun.csv --workers 4  # optional fresh simulation
-typst compile report.typ Beyond_the_First_Neighbour.pdf
-```
+We replaced the keep-or-drop decision with a **soft weight**. For a singular value $s_k$, we multiply the projected coordinate by $s_k^2 / (s_k^2 + \tau^2)$. Both filters use the same threshold $\tau$, set to 1.25 times the 95th percentile of the largest singular value from 50 within-image shuffles. A direction exactly at the threshold now retains half its amplitude.
 
-The [editable source](report.typ) reads the saved counts and experiment 8 maps. The PDF was built with Typst 0.15.1 and Source Sans Pro. The original notebook and its saved outputs are unchanged.
+With both filters refitted at each level, the difference was small at low noise. At σ = 0.30, soft weighting improved both accuracy and consistency across the **24 new seeds**.
 
-## Discussion and Conclusions
-A first-neighbour codebook is not useless: it is as good as anything when the physics lives inside it. But it loses sensitivity as soon as an interaction reaches beyond it, and in our setup the challenge-style k-means window codebook is weaker still. A descriptor whose reach matches the interaction, refit on unlabeled images when the situation changes, finds the hidden interaction, estimates couplings it never saw and recovers symmetry, at the cost of the 12 bins. This gives a simple rule of thumb: **the descriptor must reach as far as the interaction.**
+| Knight’s-move classification | Hard cutoff | Soft weighting |
+|---|---:|---:|
+| Mean accuracy at σ = 0.12 | 90.9% | 91.1% |
+| Mean accuracy at σ = 0.30 | 73.3% | **84.1%** |
+| Standard deviation across seeds at σ = 0.30 | 15.9 points | **3.8 points** |
 
-**Honest limits.** The data are simulated with a simplified renderer; the original eight experiments use two seeds and coarse parameter grids, so differences of a few points are noise. The k-means baseline uses codewords learned once from unlabeled images and then frozen, whereas the challenge notebook refits k-means on each target image (a different protocol). Experiment 5 uses a linear estimator and tests values between the training values, not far outside them. Experiment 3 uses the original hard cutoff. Its high-noise instability motivated the separate noise validation above. The 12 bins are not blind outside the cross (they stay above chance), only much less sensitive. Only pair features and one hidden interaction at a time are tested. **Next:** run on the challenge notebook's own FeSeTe images, add four-spin terms, and add misspecification tests and split-image uncertainty as in Valleti et al.
+Averaged over the 11 levels from σ = 0.30 to 0.50, soft weighting gained **7.86 percentage points** for knight’s moves (95% CI 5.50–10.35) and **6.50 points** for diagonals (4.55–8.43) over the hard cutoff with fallback.
+
+### What needs updating when only noise changes?
+
+We fitted the atomic template and soft filter at σ = 0.12. We then kept everything fixed, updated only the simulated reference means at the known test noise, or refitted the entire pipeline. The table gives mean accuracy over σ = 0.30–0.50.
+
+| Hidden pair | Everything fixed | Only references updated | Full refit |
+|---|---:|---:|---:|
+| Knight’s move | 77.08% | **78.99%** | 78.30% |
+| Diagonal | 79.04% | **83.59%** | 82.99% |
+
+Updating the references gained 1.91 points for knight’s moves (95% CI 0.76–3.13) and 4.55 points for diagonals (3.19–6.05) over freezing everything. Both averages came within one percentage point of a full refit. **When the interaction geometry stays fixed and the noise level is known, start by matching the reference simulations to that noise.**
+
+We computed the 95% confidence intervals with 10,000 paired bootstrap samples. Each draw kept a seed’s results together across methods and noise levels.
+
+## The eight notebook experiments
+
+The original notebook used two seeds and the hard cutoff for learned directions. The plots below show those runs. Where given, ± indicates the standard deviation across seeds. The separate 24-seed sweep above tests the soft filter.
+
+<details>
+<summary>1. How weak an interaction can we detect?</summary>
+
+This test asks whether an interaction is present or absent (50% chance). Total strength is the magnitude per bond times the number of neighbours in the hidden class. At σ = 0.12, learned directions reached 80% detection accuracy for knight’s moves at a total strength of about 0.45. Pair correlations reached it at about 0.58. The 12 bins stayed below 80% through 1.0.
+
+![Detection accuracy as diagonal and knight couplings increase](figures/fig_1_sensitivity.png)
+
+</details>
+
+<details>
+<summary>2. How far should the descriptor reach?</summary>
+
+At σ = 0.12, extending reach from 1 to 2 raised knight’s-move accuracy by 34 percentage points. The long jump gained the same amount when reach increased from 2 to 3.
+
+![Accuracy by pair displacement and descriptor reach at two noise levels](figures/fig_2_window_reach.png)
+
+</details>
+
+<details>
+<summary>3. Do learned directions transfer between interactions?</summary>
+
+Both interactions fit inside reach 2. Even so, directions fitted to one geometry lost sensitivity to the other. The large variation after refitting at higher noise motivated the separate sweep.
+
+![Frozen and refitted directions compared with the cross and full correlations](figures/fig_3_frozen_vs_refit.png)
+
+</details>
+
+<details>
+<summary>4. How do the challenge baselines compare?</summary>
+
+At σ = 0.12, the cross and reach-2 correlations tied for diagonals. For knight’s moves the difference was 19 percentage points. We fitted k-means once on unlabelled 3 × 3 atom windows and froze the codewords across test images. The challenge notebook refits k-means on each target image [2].
+
+| Descriptor | Diagonal | Knight’s move |
+|---|---:|---:|
+| 12-bin cross | 94 ± 4% | 67 ± 4% |
+| k-means, 12 codewords | 66 ± 1% | 42 ± 1% |
+| k-means, 100 codewords | 72 ± 1% | 50 ± 2% |
+| Reach-2 pair correlations | 94 ± 3% | 86 ± 1% |
+
+![Classification accuracy for the cross, k-means, correlations and regression weights](figures/fig_4_baselines.png)
+
+</details>
+
+<details>
+<summary>5. Can we estimate intermediate coupling strengths?</summary>
+
+We withheld intermediate knight’s-move strengths from the ridge regression used to estimate couplings. Reach-2 correlations gave R² = 0.72 at σ = 0.12 and 0.59 at σ = 0.30. The 12 bins gave 0.35 and 0.18 respectively. This tests interpolation within the training range.
+
+![Estimated versus true hidden couplings and R² at two noise levels](figures/fig_5_unseen_couplings.png)
+
+</details>
+
+<details>
+<summary>6. Can the descriptor distinguish horizontal from vertical interactions?</summary>
+
+Pair correlations identified the stronger axis in 100% of tests. The rotation-invariant bins scored 54%, close to chance. The mean horizontal and vertical regression weights were similar for equal couplings (0.115 and 0.104) and separated for unequal couplings (0.176 and 0.038).
+
+![Axis classification and learned weights for equal and unequal couplings](figures/fig_6_symmetry.png)
+
+</details>
+
+<details>
+<summary>7. How long does descriptor extraction take?</summary>
+
+On the original benchmark machine, extracting reach-2 correlations from an image took 0.52 ms, compared with 0.58 ms for the cross and 6.3–7.3 ms for the k-means codebooks.
+
+![Time per image for each descriptor](figures/fig_7_efficiency.png)
+
+</details>
+
+<details>
+<summary>8. Where does the signal appear?</summary>
+
+The four knight offsets make up one third of the 12 distinct offsets at reach 2. Their share of the absolute change in regression weights remained high at σ = 0.30 (66% versus 51% for correlations). We averaged over both signs of the hidden interaction.
+
+![Spatial distribution of changes in correlations and regression weights](figures/fig_8_which_neighbours.png)
+
+</details>
+
+## Limits and next tests
+
+The simulations assume a registered lattice, one hidden pair interaction at a time and additive Gaussian noise. The original experiments used coarse coupling grids and only two seeds, so small differences in those results deserve caution. The larger sweep tests noise changes within each interaction family. It leaves open how well the soft filter transfers between geometries.
+
+On the challenge’s FeSeTe scans, we would need to account for uncertain atom positions and estimate noise from the images. Splitting a scan into regions could help quantify uncertainty [1]. Simulations with multiple simultaneous interactions or four-spin terms could test where a pair descriptor breaks down.
 
 ## How to run
-**In Colab (easiest).** Click the badge at the top, then *Runtime > Run all*. About 3 minutes per seed on a laptop-class CPU; Colab's free CPU is usually slower, so allow 10-15 minutes for the default two seeds (set `SEEDS = [0]` in the first code cell for a quicker look). Finished seeds are saved in `results/`, so a disconnect does not lose progress.
+
+All images are simulated in the code. The self-contained `notebooks/Which_Neighbours_Matter_Colab.ipynb` and `src/colab_all_in_one.py` run the eight original experiments. The separate noise sweep uses the saved counts below.
+
+**In Colab.** Click the badge at the top, then *Runtime > Run all*. Allow 10–15 minutes for the default two seeds on Colab’s free CPU. For a quicker run, set `SEEDS = [0]` in the first code cell. The notebook reuses any completed seeds in `results/`.
 
 **Locally.**
 ```bash
@@ -106,22 +187,40 @@ cd Team-Disorder-Beyond-the-first-neighbor-
 pip install -r requirements.txt
 python3 src/colab_all_in_one.py        # reuses the saved results/ and redraws every figure (a few seconds)
 ```
-Delete the `results/*.json` files to re-simulate everything from scratch.
+To rerun the eight experiments from scratch, move the saved `results/*.json` files to a backup directory first.
 
-**Supplementary validation on the pilot (3 seeds, about 3 minutes; add `--quick` for a 30-second check).**
+### Supplementary pilot validation
+
+`src/beyond_first_shell.py` runs directly on the unchanged `src/pilot.py`. The three-seed run takes about three minutes. Add `--quick` for a 30-second check. Saved outputs are in `results/supplementary/` and `figures/supplementary_*.png`.
+
 ```bash
 python3 src/beyond_first_shell.py --out results/supplementary
 ```
+
+### Noise sweep and report
+
+[Per-seed counts](results/noise_sweep.csv) give correct predictions out of 90. `matched` refits at each noise level, `frozen` keeps the model and references from σ = 0.12, and `recalibrated` updates only the references. `rank` counts the directions retained by the hard cutoff.
+
+```bash
+python3 src/noise_sweep.py  # summarize saved counts and paired intervals
+python3 src/noise_sweep.py --simulate rerun.csv --workers 4  # optional fresh simulation
+typst compile report.typ Beyond_the_First_Neighbour.pdf
+```
+
+The [editable source](report.typ) reads the saved counts and experiment 8 maps. The PDF was built with Typst 0.15.1 and Source Sans Pro. The original notebook and its saved outputs are unchanged.
 
 ## Repository structure
 ```
 README.md
 Beyond_the_First_Neighbour.pdf        2-page summary
+report.typ                            editable report source
 requirements.txt
 notebooks/Which_Neighbours_Matter_Colab.ipynb   main notebook (8 experiments, plots)
 src/colab_all_in_one.py               same code as one script
 src/pilot.py                          feasibility pilot by Ehtesham Anwar (unchanged)
 src/beyond_first_shell.py             supplementary validation built on pilot.py
+src/noise_sweep.py                    noise validation and paired bootstrap
+results/noise_sweep.csv               per-seed counts for the noise sweep
 figures/                              fig_1 ... fig_8 (experiments), paper/ (original summary figures), supplementary_*.png
 results/                              saved outputs of our run (JSON per seed, summary.csv, supplementary/)
 ```
@@ -134,4 +233,7 @@ results/                              saved outputs of our run (JSON per seed, s
 [3] Nguyen, H. C., Zecchina, R. and Berg, J. "Inverse statistical problems: from the inverse Ising problem to data science." *Adv. Phys.* 66, 197-261 (2017).
 
 ## Credits
-Challenge and FeSeTe notebook: Rama K. Vasudevan (ORNL). Pilot pipeline (`src/pilot.py`): Ehtesham Anwar. Experiments, notebook and write-up: Ehtesham Anwar. Statistical-distance framework: Valleti et al. [1]: Soham Pal. Read the outcomes and discussion.
+
+Rama K. Vasudevan (ORNL) provided the challenge and FeSeTe notebook [2]. The statistical-distance framework comes from Valleti et al. [1]. Ehtesham Anwar developed the pilot pipeline, original experiments, notebook and write-up. Soham Pal contributed the noise validation and report update.
+
+The authors used Claude (Anthropic) and GPT-6.3 (OpenAI) to help develop parts of the code and write-up and ran and checked the experiments themselves.
