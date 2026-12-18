@@ -4,7 +4,7 @@
 
 *Challenge 2.6: Automated learning of atomic or mesoscale descriptors*
 
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anwarehtesham/MIC-Hackathon-2026-Beyond-the-First-Neighbour/blob/main/notebooks/Which_Neighbours_Matter_Colab.ipynb)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/anwarehtesham/Team-Disorder-Beyond-the-first-neighbor-/blob/main/notebooks/Which_Neighbours_Matter_Colab.ipynb)
 
 - **2-page summary:** [Beyond_the_First_Neighbour.pdf](Beyond_the_First_Neighbour.pdf)
 - **~2-minute video:** *[add your video link here]*
@@ -14,9 +14,9 @@
 
 ## Notes
 - Everything is **simulated inside the code**. There is no external dataset to download.
-- `notebooks/Which_Neighbours_Matter_Colab.ipynb` is the **main deliverable**: a self-contained Colab notebook with all eight experiments and their plots, developed by Ehtesham Anwar. `src/colab_all_in_one.py` is the same code as one script.
+- `notebooks/Which_Neighbours_Matter_Colab.ipynb` is the **main deliverable**: a self-contained Colab notebook with the eight original experiments and their plots, developed by Ehtesham Anwar. `src/colab_all_in_one.py` is the same code as one script.
 - `src/pilot.py` is the feasibility pilot, included **unchanged**. Its STM-like renderer, projection to one value per atom, 12-bin physics codebook, conditional-weight regression and shuffle-noise selection of learned directions are the foundation of the descriptors used here (copied into the notebook so it is self-contained).
-- `src/beyond_first_shell.py` is a supplementary validation that runs directly on `pilot.py` (3 seeds); its outputs are in `results/supplementary/` and `figures/supplementary_*.png`. All numbers in the summary and in this README come from the notebook.
+- `src/beyond_first_shell.py` is a supplementary validation that runs directly on `pilot.py` (3 seeds); its outputs are in `results/supplementary/` and `figures/supplementary_*.png`. The eight original experiments come from the notebook. The [noise validation](#noise-validation) uses a separate set of 24 seeds per family.
 - `results/` holds the saved outputs of our run (two seeds). The notebook skips finished seeds, so with these files in place it redraws every figure in a few seconds without re-simulating (figures are written to `results/`).
 - Parts of the code and of the write-up were developed with the help of an AI assistant (Claude, Anthropic); the experiments were run and checked by the authors.
 
@@ -73,10 +73,27 @@ Descriptors compared: the **12-bin physics codebook**; a **k-means codebook of 3
 | k-means windows, 100 codewords | 72 ± 1 | 50 ± 2 | - | 7.3 |
 | **Ours: pair correlations, reach 2** | **94 ± 3** | **86 ± 1** | **0.72** | **0.52** |
 
+## Noise validation
+
+Page 2 of the [report](Beyond_the_First_Neighbour.pdf) tests soft weighting over 31 Gaussian noise levels from 0.00 to 0.60. We used 24 new seeds per family (22–45), with 54 fitting images, 54 references and 90 held-out tests per seed. The original hard cutoff falls back to all correlations when no directions survive. The soft filter uses the same shuffle scale and weights each coordinate continuously.
+
+- At noise 0.30, knight-move accuracy increased from **73.3% to 84.1%**, and the standard deviation across seeds fell from 15.9 to 3.8 points.
+- With the interaction family fixed, a soft filter trained at 0.12 transferred well when we updated only the reference simulations to match the known test noise. Across 0.30–0.50 this gave 79.0% for knight moves and 83.6% for diagonals, compared with 78.3% and 83.0% after full refitting.
+
+[Per-seed counts](results/noise_sweep.csv) record correct predictions out of 90. `matched` refits at each noise, `frozen` retains the 0.12 model and reference library, and `recalibrated` updates just the references. `rank` counts directions retained by the hard filter. The summary resamples whole seed trajectories to preserve pairing across methods and noise levels.
+
+```bash
+python3 src/noise_sweep.py  # summarize saved counts and paired intervals
+python3 src/noise_sweep.py --simulate rerun.csv --workers 4  # optional fresh simulation
+typst compile report.typ Beyond_the_First_Neighbour.pdf
+```
+
+The [editable source](report.typ) reads the saved counts and experiment 8 maps. The PDF was built with Typst 0.15.1 and Source Sans Pro. The original notebook and its saved outputs are unchanged.
+
 ## Discussion and Conclusions
 A first-neighbour codebook is not useless: it is as good as anything when the physics lives inside it. But it loses sensitivity as soon as an interaction reaches beyond it, and in our setup the challenge-style k-means window codebook is weaker still. A descriptor whose reach matches the interaction, refit on unlabeled images when the situation changes, finds the hidden interaction, estimates couplings it never saw and recovers symmetry, at the cost of the 12 bins. This gives a simple rule of thumb: **the descriptor must reach as far as the interaction.**
 
-**Honest limits.** The data are simulated with a simplified renderer; there are only two seeds and coarse parameter grids, so differences of a few points are noise. The k-means baseline uses codewords learned once from unlabeled images and then frozen, whereas the challenge notebook refits k-means on each target image (a different protocol). Experiment 5 uses a linear estimator and tests values between the training values, not far outside them. At noise 0.30 the learned directions are unstable after refitting; plain correlations are the robust fallback. The 12 bins are not blind outside the cross (they stay above chance), only much less sensitive. Only pair features and one hidden interaction at a time are tested. **Next:** run on the challenge notebook's own FeSeTe images, add four-spin terms, and add misspecification tests and split-image uncertainty as in Valleti et al.
+**Honest limits.** The data are simulated with a simplified renderer; the original eight experiments use two seeds and coarse parameter grids, so differences of a few points are noise. The k-means baseline uses codewords learned once from unlabeled images and then frozen, whereas the challenge notebook refits k-means on each target image (a different protocol). Experiment 5 uses a linear estimator and tests values between the training values, not far outside them. Experiment 3 uses the original hard cutoff. Its high-noise instability motivated the separate noise validation above. The 12 bins are not blind outside the cross (they stay above chance), only much less sensitive. Only pair features and one hidden interaction at a time are tested. **Next:** run on the challenge notebook's own FeSeTe images, add four-spin terms, and add misspecification tests and split-image uncertainty as in Valleti et al.
 
 ## How to run
 **In Colab (easiest).** Click the badge at the top, then *Runtime > Run all*. About 3 minutes per seed on a laptop-class CPU; Colab's free CPU is usually slower, so allow 10-15 minutes for the default two seeds (set `SEEDS = [0]` in the first code cell for a quicker look). Finished seeds are saved in `results/`, so a disconnect does not lose progress.
@@ -84,8 +101,8 @@ A first-neighbour codebook is not useless: it is as good as anything when the ph
 **Locally.**
 ```bash
 
-git clone https://github.com/anwarehtesham/MIC-Hackathon-2026-Beyond-the-First-Neighbour.git
-cd MIC-Hackathon-2026-Beyond-the-First-Neighbour
+git clone https://github.com/anwarehtesham/Team-Disorder-Beyond-the-first-neighbor-.git
+cd Team-Disorder-Beyond-the-first-neighbor-
 pip install -r requirements.txt
 python3 src/colab_all_in_one.py        # reuses the saved results/ and redraws every figure (a few seconds)
 ```
@@ -105,7 +122,7 @@ notebooks/Which_Neighbours_Matter_Colab.ipynb   main notebook (8 experiments, pl
 src/colab_all_in_one.py               same code as one script
 src/pilot.py                          feasibility pilot by Ehtesham Anwar (unchanged)
 src/beyond_first_shell.py             supplementary validation built on pilot.py
-figures/                              fig_1 ... fig_8 (experiments), paper/ (figures of the summary), supplementary_*.png
+figures/                              fig_1 ... fig_8 (experiments), paper/ (original summary figures), supplementary_*.png
 results/                              saved outputs of our run (JSON per seed, summary.csv, supplementary/)
 ```
 
