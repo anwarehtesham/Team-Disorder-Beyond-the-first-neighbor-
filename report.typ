@@ -5,7 +5,7 @@
 #let rust = rgb("#b04524")
 #let gray = rgb("#465f70")
 #let rule = rgb("#c6d5db")
-#let authors = ("Ehtesham Anwar", "Soham Pal", "Rama K. Vasudevan")
+#let authors = ("Ehtesham Anwar", "Soham Pal")
 #set document(title: "Beyond the First Neighbour: How Far Must a Learned Descriptor Look?", author: authors)
 #set text(font: ("Source Sans Pro", "Libertinus Serif"), size: 10.8pt, fill: ink, lang: "en", region: "GB")
 #set par(leading: 4.3pt, spacing: 8pt, justify: false)
